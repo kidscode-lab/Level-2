@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>To-Do List</title>
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;700&display=swap" rel="stylesheet">
+    <!-- App CSS & JS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <script defer src="{{ url_for('static', filename='script.js') }}"></script>
+</head>
+<body>
+    <!-- Header Section -->
+    <header>
+        <h1>To-Do List</h1>
+        <button id="openModal"><span class="material-icons">add</span> New Task</button>
+    </header>
+
+    <!-- Identity Bar -->
+    <form id="identityForm" method="GET" action="/" class="identity-bar">
+    <label for="cc">Class Code</label>
+    <input id="cc" name="class_code"
+            value="{{ request.args.get('class_code','') }}"
+            placeholder="e.g. demo" required>
+
+    <label for="sid">Student ID</label>
+    <input id="sid" name="student_id"
+            value="{{ request.args.get('student_id','') }}"
+            placeholder="e.g. student1" required>
+
+    <button type="submit" class="small">Load</button>
+
+    <!-- Helpful hint when missing -->
+    {% if not request.args.get('class_code') or not request.args.get('student_id') %}
+        <span class="hint">Enter values and click Load to see your tasks.</span>
+    {% endif %}
+    </form>
+
+    <!-- Task Input Modal -->
+    <div id="taskModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+        <div class="modal-content">
+            <span class="close" aria-label="Close">&times;</span>
+            <h2 id="modalTitle">Add New Task</h2>
+                <form id="taskForm" method="POST"
+                    action="{{ url_for('add', class_code=request.args.get('class_code'), student_id=request.args.get('student_id')) }}">
+
+                <!-- keep these two hidden fields -->
+                <input type="hidden" name="class_code" value="{{ request.args.get('class_code', 'demo') }}">
+                <input type="hidden" name="student_id" value="{{ request.args.get('student_id', 'student1') }}">
+
+                <label for="task">Task</label>
+                <input type="text" id="task" name="task" required>
+
+                <label for="expiration_date">Due</label>
+                <input type="date" id="expiration_date" name="expiration_date" required>
+
+                <button type="submit">Save</button>
+                </form>
+        </div>
+    </div>
+
+    <main>
+        <!-- Pending Tasks -->
+        <section class="task-section" aria-labelledby="pendingTitle">
+            <h2 id="pendingTitle">Pending Tasks</h2>
+            <div class="task-container">
+                {% for task in tasks if not task.done %}
+                <div class="task-card">
+                    <p>{{ task.title }}</p>
+                    <p class="due-date">Due: {{ task.due_date or "-" }}</p>
+                    <div class="task-actions">
+                        <a class="icon-button"
+                           href="{{ url_for('done', task_id=task.id, class_code=request.args.get('class_code'), student_id=request.args.get('student_id')) }}"
+                           title="Mark done">
+                            <span class="material-icons" style="color: var(--accent);">check_circle</span>
+                        </a>
+                        <a class="icon-button"
+                           href="{{ url_for('delete', task_id=task.id, class_code=request.args.get('class_code'), student_id=request.args.get('student_id')) }}"
+                           title="Delete">
+                            <span class="material-icons" style="color: var(--danger);">delete</span>
+                        </a>
+                    </div>
+                </div>
+                {% else %}
+                <p style="color:var(--muted);">No pending tasks.</p>
+                {% endfor %}
+            </div>
+        </section>
+
+        <!-- Completed Tasks -->
+        <section class="task-section" aria-labelledby="completedTitle">
+            <h2 id="completedTitle">Completed Tasks</h2>
+            <div class="task-container">
+                {% for task in tasks if task.done %}
+                <div class="task-card completed">
+                    <p>{{ task.title }}</p>
+                    <p class="due-date">Due: {{ task.due_date or "-" }}</p>
+                </div>
+                {% else %}
+                <p style="color:var(--muted);">No completed tasks yet.</p>
+                {% endfor %}
+            </div>
+        </section>
+    </main>
+</body>
+</html>
